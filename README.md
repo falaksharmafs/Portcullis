@@ -1,7 +1,5 @@
 # Portcullis
 
-**A provenance-aware prompt-injection firewall and benchmark for tool-calling AI agents.**
-
 Prompt injection is the SQL injection of the AI era: an agent reads a web page,
 the page contains hidden instructions, and the agent obeys them. Portcullis
 does two things about it —

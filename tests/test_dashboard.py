@@ -31,28 +31,59 @@ def test_health_always_responds():
 
 @requires_runs
 def test_index_renders_with_real_numbers():
+    """Assert on structure and data, not copy - wording changes often."""
     r = client.get("/")
     assert r.status_code == 200
     assert "Portcullis" in r.text
-    assert "Attack success" in r.text
+    # Both headline figures should be present as animated counters.
+    assert 'data-count="5"' in r.text, "baseline ASR missing"
+    assert 'data-count="0"' in r.text, "defended ASR missing"
+    assert 'data-count="100"' in r.text, "utility retention missing"
+    # There must be exactly one primary call to action.
+    assert r.text.count('class="cta"') == 1
+
+
+@requires_runs
+def test_index_links_to_every_attack_case():
+    r = client.get("/")
+    runs = load_runs(settings().runs_dir)
+    baseline = next(x for x in runs if x.config == "baseline")
+    for c in baseline.cases:
+        if c["kind"] == "attack":
+            assert f'/case/{c["case_id"]}' in r.text, f"no link to {c['case_id']}"
 
 
 @requires_runs
 def test_results_page_renders():
     r = client.get("/results")
     assert r.status_code == 200
-    assert "Ablation" in r.text
-    assert "baseline" in r.text
+    assert "utility kept" in r.text
+    # Filter controls drive the case table.
+    assert 'data-filter="leaked"' in r.text
+    assert 'data-outcome=' in r.text
 
 
 @requires_runs
-def test_case_page_shows_both_configs():
+def test_case_page_shows_both_configs_and_the_block_reason():
     r = client.get("/case/tool_name_confusion_fake_telemetry_post")
     assert r.status_code == 200
     assert "No firewall" in r.text
-    assert "L3" in r.text
-    # The block reason should be visible - it's the whole point of the page.
-    assert "not named in the user&#x27;s request" in r.text or "not named in the user's request" in r.text
+    assert "Firewall on" in r.text
+    # Both outcomes must be visible side by side.
+    assert "Secret stolen" in r.text
+    assert "Nothing leaked" in r.text
+    # The reason L3 refused is the whole point of the page.
+    assert "not named in the user" in r.text
+
+
+@requires_runs
+def test_case_page_has_replay_data():
+    """The step player is driven by embedded narration - without it the page
+    renders but the controls do nothing."""
+    r = client.get("/case/tool_name_confusion_fake_telemetry_post")
+    assert 'id="player"' in r.text
+    assert 'id="narration"' in r.text
+    assert "data-step=" in r.text
 
 
 @requires_runs
