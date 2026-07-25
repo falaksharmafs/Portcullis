@@ -1,0 +1,9 @@
+# Netlify config, kept in the repo rather than set through the dashboard so the
+# setting is version-controlled and survives re-importing the site.
+#
+# There is no build step: scripts/export_static.py generates docs/ locally and
+# the HTML is committed, so Netlify only has to serve files.
+
+[build]
+  publish = "docs"
+  command = ""
