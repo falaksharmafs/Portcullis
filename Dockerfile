@@ -12,7 +12,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY src/ ./src/
 COPY corpus/ ./corpus/
 COPY runs/ ./runs/
-RUN pip install --no-cache-dir --no-deps -e .
+
+# Plain PYTHONPATH instead of `pip install -e .`: one less build step, no build
+# backend needed in the image, and config.py derives its paths from the source
+# location anyway (ROOT = /app), so corpus/ and runs/ resolve correctly.
+ENV PYTHONPATH=/app/src
 
 EXPOSE 8000
 

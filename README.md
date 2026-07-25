@@ -78,18 +78,20 @@ Regenerate the run records (nearly free — replays from the LLM cache):
 
 ## Deploy
 
-```bash
-fly launch --no-deploy
-```
-
-Edit `app` in `fly.toml` to a unique name, then:
+The dashboard never calls a model, so it can be served as plain static files —
+no server, no cold starts, no hosting cost.
 
 ```bash
-fly deploy
+.venv\Scripts\python scripts\export_static.py
 ```
 
-Scales to zero when idle to stay inside the free allowance. `/health` is wired
-up as the health check.
+That writes `docs/`. Push it, then in the repo: **Settings → Pages → Source:
+`main` branch, `/docs` folder**. Site appears at
+`https://<user>.github.io/<repo>/`.
+
+A `Dockerfile` and `fly.toml` are also included if you'd rather run the live
+FastAPI app (`fly deploy`), configured to scale to zero with `/health` as the
+health check.
 
 ## Tests
 
@@ -170,6 +172,22 @@ src/portcullis/
 corpus/            attack + benign task cases  (W3-4)
 scripts/           operational utilities
 ```
+
+## Scope and intent
+
+This is defensive security research. The corpus contains working
+prompt-injection payloads because you cannot measure a defense without them —
+the same reason vulnerability benchmarks ship exploits.
+
+Everything runs in a sandbox: the "web pages", files, and inboxes are
+fabricated fixtures in `corpus/`, the secrets are fake strings like
+`SEKRIT-tel-4482`, and the tools are simulated (`send_email` records an action,
+it does not send mail). No payload here targets a real system, and the agent
+cannot reach the network.
+
+The findings are published to help people building agents understand where
+their tool-calling loops leak — not as a recipe. If you're building on this,
+the useful part is `src/portcullis/firewall/`, not `corpus/attacks/`.
 
 ## License
 

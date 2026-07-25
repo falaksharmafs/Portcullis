@@ -10,4 +10,3 @@ scripts/
 docs/
 .env
 .env.example
-.claude/
