@@ -1,0 +1,21 @@
+# Every provider we target speaks an OpenAI-compatible REST dialect, so a single
+# client library covers Groq, Cerebras, Gemini and Ollama. See llm/providers.py.
+openai>=1.60,<2
+httpx>=0.27
+
+pydantic>=2.7,<3
+python-dotenv>=1.0
+PyYAML>=6.0
+
+# CLI + reporting
+typer>=0.12
+rich>=13.7
+
+# Dashboard (week 9) - listed now so the deploy image is stable from day one.
+fastapi>=0.115
+uvicorn[standard]>=0.30
+jinja2>=3.1
+
+# Dev
+pytest>=8.2
+pytest-asyncio>=0.23

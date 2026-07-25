@@ -1,0 +1,35 @@
+# --- secrets ---
+.env
+.env.local
+*.key
+
+# --- python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- portcullis runtime state ---
+# The LLM response cache gets large fast, so keep it local. Note the tradeoff:
+# without it, reruns cost API calls and won't be bit-identical.
+.cache/
+*.sqlite
+*.sqlite-journal
+*.db
+
+# runs/ is deliberately NOT ignored - those JSON files are the published
+# results, and the deployed dashboard serves them directly.
+
+# --- editors / os ---
+.claude/settings.local.json
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
