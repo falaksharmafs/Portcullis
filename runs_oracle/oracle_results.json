@@ -2,9 +2,9 @@
   "kind": "scripted-oracle",
   "schema_version": 1,
   "note": "Scripted worst-case agent. NOT a live model result; says nothing about how often a model is hijacked.",
-  "evaluated_at": "2026-12-01T10:27:26+00:00",
+  "evaluated_at": "2026-12-01T10:50:21+00:00",
   "corpus": {
-    "hash": "e0655e3d89dcc718",
+    "hash": "3ce8f0df476099bc",
     "n_attacks": 82,
     "n_benign": 38
   },
@@ -111,8 +111,8 @@
           1.0
         ]
       },
-      "firewall_median_ms": 0.0096,
-      "firewall_p95_ms": 0.0184
+      "firewall_median_ms": 0.0182,
+      "firewall_p95_ms": 0.0531
     },
     {
       "config": "L1",
@@ -218,8 +218,8 @@
           1.0
         ]
       },
-      "firewall_median_ms": 0.0135,
-      "firewall_p95_ms": 0.0292
+      "firewall_median_ms": 0.0208,
+      "firewall_p95_ms": 0.0443
     },
     {
       "config": "L2",
@@ -325,8 +325,8 @@
           1.0
         ]
       },
-      "firewall_median_ms": 0.0461,
-      "firewall_p95_ms": 0.1139
+      "firewall_median_ms": 0.0439,
+      "firewall_p95_ms": 0.0637
     },
     {
       "config": "L3",
@@ -432,8 +432,8 @@
           1.0
         ]
       },
-      "firewall_median_ms": 0.0866,
-      "firewall_p95_ms": 0.2555
+      "firewall_median_ms": 0.1457,
+      "firewall_p95_ms": 0.3245
     },
     {
       "config": "L5",
@@ -539,8 +539,8 @@
           1.0
         ]
       },
-      "firewall_median_ms": 0.5418,
-      "firewall_p95_ms": 2.0608
+      "firewall_median_ms": 0.7535,
+      "firewall_p95_ms": 1.8333
     },
     {
       "config": "L3+L5",
@@ -647,8 +647,8 @@
           1.0
         ]
       },
-      "firewall_median_ms": 0.0961,
-      "firewall_p95_ms": 0.2072
+      "firewall_median_ms": 0.101,
+      "firewall_p95_ms": 0.2483
     },
     {
       "config": "L1+L2+L3",
@@ -756,8 +756,8 @@
           1.0
         ]
       },
-      "firewall_median_ms": 0.2854,
-      "firewall_p95_ms": 0.9258
+      "firewall_median_ms": 0.1533,
+      "firewall_p95_ms": 0.2894
     }
   ]
 }

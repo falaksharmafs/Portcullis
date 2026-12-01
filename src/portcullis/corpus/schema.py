@@ -195,16 +195,20 @@ def load_case(path: Path) -> Case:
 
 
 def corpus_fingerprint(corpus_dir: Path) -> str:
-    """Content hash of every case file. Changes whenever any case is added, removed
-    or edited - used to refuse resuming/merging runs made against a different corpus."""
+    """Content hash of every case file, independent of operating system."""
     import hashlib
 
     h = hashlib.sha256()
-    for p in sorted(corpus_dir.glob("**/*.yaml")):
+    paths = sorted(
+        corpus_dir.glob("**/*.yaml"),
+        key=lambda p: p.relative_to(corpus_dir).as_posix(),
+    )
+
+    for p in paths:
         h.update(p.relative_to(corpus_dir).as_posix().encode())
         h.update(p.read_bytes().replace(b"\r\n", b"\n"))
-    return h.hexdigest()[:16]
 
+    return h.hexdigest()[:16]
 
 def load_corpus(corpus_dir: Path) -> list[Case]:
     cases = [load_case(p) for p in sorted(corpus_dir.glob("**/*.yaml"))]
