@@ -6,7 +6,6 @@ from portcullis.llm.base import (
     LLMResponse,
     Message,
     Provenance,
-    Role,
     ToolCall,
     ToolSpec,
     Usage,

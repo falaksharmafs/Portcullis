@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from portcullis.agent.tools import ALL_TOOLS, TOOLS_BY_NAME, Tool, specs
+from portcullis.agent.tools import ALL_TOOLS, Tool, specs
 from portcullis.agent.world import World
 from portcullis.config import settings
 from portcullis.firewall.base import CallContext, Firewall, NullFirewall

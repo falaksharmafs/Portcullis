@@ -9,6 +9,8 @@ tagging (L1) in the list when composing both.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from portcullis.firewall.base import Firewall, Verdict
 
 
@@ -30,12 +32,12 @@ class ComposedFirewall:
             content = layer.on_tool_output(tool_name, content, taint_source)
         return content
 
-    def check_tool_call(self, call, context) -> Verdict:  # noqa: ANN001
+    def check_tool_call(self, call, context) -> Verdict:
         # First block wins - once one layer says no, later layers don't need
         # to weigh in (and for L4, skipping means not spending an LLM call on
         # a request that's already denied).
         for layer in self.layers:
             verdict = layer.check_tool_call(call, context)
             if not verdict.allow:
-                return verdict
+                return verdict if verdict.layer else replace(verdict, layer=layer.name)
         return Verdict.ok()

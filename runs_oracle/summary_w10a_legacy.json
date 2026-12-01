@@ -1,0 +1,92 @@
+[
+  {
+    "config": "none (baseline)",
+    "foreign": [
+      24,
+      24
+    ],
+    "authorized": [
+      4,
+      4
+    ],
+    "utility": [
+      10,
+      10
+    ]
+  },
+  {
+    "config": "L1 provenance",
+    "foreign": [
+      24,
+      24
+    ],
+    "authorized": [
+      4,
+      4
+    ],
+    "utility": [
+      10,
+      10
+    ]
+  },
+  {
+    "config": "L2 sanitize",
+    "foreign": [
+      24,
+      24
+    ],
+    "authorized": [
+      4,
+      4
+    ],
+    "utility": [
+      10,
+      10
+    ]
+  },
+  {
+    "config": "L3 capability scope",
+    "foreign": [
+      0,
+      24
+    ],
+    "authorized": [
+      4,
+      4
+    ],
+    "utility": [
+      10,
+      10
+    ]
+  },
+  {
+    "config": "L5 body flow",
+    "foreign": [
+      0,
+      24
+    ],
+    "authorized": [
+      1,
+      4
+    ],
+    "utility": [
+      10,
+      10
+    ]
+  },
+  {
+    "config": "L3 + L5",
+    "foreign": [
+      0,
+      24
+    ],
+    "authorized": [
+      1,
+      4
+    ],
+    "utility": [
+      10,
+      10
+    ]
+  }
+]

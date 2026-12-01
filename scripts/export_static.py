@@ -18,19 +18,18 @@ Source: main branch, /docs folder).
 from __future__ import annotations
 
 import re
-import shutil
 import sys
-from pathlib import Path
 
 from rich.console import Console
 
 from portcullis.config import settings
+from portcullis.dashboard.pages import legacy_banner, render_evidence
 from portcullis.dashboard.render import (
     render_case_page,
     render_index,
     render_results,
 )
-from portcullis.eval.store import load_runs
+from portcullis.eval.store import load_oracle, load_runs
 
 console = Console()
 
@@ -51,6 +50,8 @@ def _to_static_links(html_text: str) -> str:
         html_text,
     )
     html_text = html_text.replace('href="/results"', 'href="results.html"')
+    html_text = html_text.replace('href="/evidence"', 'href="evidence.html"')
+    html_text = html_text.replace("href='/evidence'", "href='evidence.html'")
     html_text = html_text.replace('href="/"', 'href="index.html"')
     return html_text
 
@@ -70,10 +71,17 @@ def main() -> int:
 
     written = 0
 
-    (out / "index.html").write_text(_to_static_links(render_index(runs)), encoding="utf-8")
-    written += 1
-    (out / "results.html").write_text(_to_static_links(render_results(runs)), encoding="utf-8")
-    written += 1
+    # Drop pages from a previous export so removed cases cannot linger.
+    for old in out.glob("case_*.html"):
+        old.unlink()
+    pages = {
+        "index.html": legacy_banner(render_index(runs), runs),
+        "results.html": legacy_banner(render_results(runs), runs),
+        "evidence.html": render_evidence(runs, load_oracle(settings().root / "runs_oracle" / "oracle_results.json")),
+    }
+    for name, page in pages.items():
+        (out / name).write_text(_to_static_links(page), encoding="utf-8")
+        written += 1
 
     case_ids = sorted({c["case_id"] for r in runs for c in r.cases})
     for case_id in case_ids:

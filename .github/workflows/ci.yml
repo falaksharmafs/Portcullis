@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: tests (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      # The pinned constraints were verified on 3.12; other versions resolve freely.
+      - name: Install (pinned on 3.12)
+        run: |
+          if [ "${{ matrix.python-version }}" = "3.12" ]; then C="-c constraints.txt"; fi
+          pip install -r requirements.txt -r requirements-dev.txt $C
+          pip install -e . --no-deps
+      - name: Validate package imports
+        run: python -c "import portcullis, portcullis.firewall, portcullis.eval, portcullis.mcp, portcullis.dashboard.app"
+      - name: Lint
+        run: ruff check src scripts tests
+      - name: Validate corpus schema and per-case expectations
+        run: python -m pytest -q tests/test_corpus.py tests/test_corpus_expectations.py
+      - name: Validate firewall configuration consistency
+        run: python -m pytest -q tests/test_registry.py
+      - name: Unit + integration tests (offline, no API keys)
+        run: python -m pytest -q
+      - name: Scripted worst-case evaluation (Oracle)
+        run: python scripts/run_oracle.py
+
+  build:
+    name: build dashboard + docker image
+    runs-on: ubuntu-latest
+    needs: test
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt -c constraints.txt && pip install -e . --no-deps
+      - name: Build static dashboard
+        run: python scripts/export_static.py
+      - name: Build Docker image
+        run: docker build -t portcullis:ci .
+      - name: Start container and check /health and /ready
+        run: |
+          docker run -d --rm --name pc -p 8000:8000 portcullis:ci
+          for i in $(seq 1 30); do curl -fsS localhost:8000/health && break || sleep 1; done
+          curl -fsS localhost:8000/health
+          curl -fsS localhost:8000/ready
+          curl -fsS localhost:8000/evidence -o /dev/null
+          docker inspect --format '{{.Config.User}}' portcullis:ci | grep -q 10001
+          docker stop pc

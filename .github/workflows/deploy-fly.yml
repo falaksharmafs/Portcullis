@@ -1,0 +1,43 @@
+name: Deploy container to Fly.io (optional)
+
+# OPTIONAL. The canonical public demo is the static GitHub Pages site. Use this only if you
+# also want the live FastAPI container (/health, /ready, rate limiting).
+# Requires one repository secret: FLY_API_TOKEN  (flyctl tokens create deploy).
+# Runs only from main, only when started by hand.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fly-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require deploy token
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "::error::Repository secret FLY_API_TOKEN is not set. Create one with 'flyctl tokens create deploy' and add it under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Deploy
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: flyctl deploy --remote-only
+      - name: Verify health and readiness
+        run: |
+          URL="https://$(grep -m1 '^app' fly.toml | cut -d'"' -f2).fly.dev"
+          for i in $(seq 1 30); do curl -fsS "$URL/health" && break || sleep 5; done
+          curl -fsS "$URL/health"
+          curl -fsS "$URL/ready"

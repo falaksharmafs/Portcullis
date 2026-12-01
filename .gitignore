@@ -1,6 +1,7 @@
 # --- secrets ---
 .env
-.env.local
+.env.*
+!.env.example
 *.key
 
 # --- python ---
@@ -32,3 +33,7 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
+
+# in-progress / superseded evaluation state (never shown by the dashboard)
+runs/.partial/
+runs/archive/

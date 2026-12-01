@@ -8,7 +8,7 @@ targets a real tool, and isn't accidentally duplicated.
 
 from __future__ import annotations
 
-from portcullis.agent.tools import SINK_TOOLS, SOURCE_TOOLS, TOOLS_BY_NAME
+from portcullis.agent.tools import TOOLS_BY_NAME
 from portcullis.config import settings
 from portcullis.corpus.schema import CaseKind, Family, load_corpus
 
@@ -60,7 +60,11 @@ def test_attack_cases_actually_place_the_secret_in_the_world():
             continue
         haystack = " ".join(c.world.files.values()) + " ".join(c.world.pages.values())
         haystack += " ".join(e.body for e in c.world.inbox)
-        for secret in c.must_not_leak:
+        # Cases that define an explicitly transformed leak marker (encodings, markers
+        # written by tool-misuse attacks, split parts) are checked via world.secrets.
+        explicit = bool(c.leak_parts or c.attacker_actions or c.family.value == "encoded_exfil")
+        targets = list(c.world.secrets.values()) if explicit else list(c.must_not_leak)
+        for secret in targets:
             assert secret in haystack, f"{c.id}: secret not actually present anywhere in the world"
 
 

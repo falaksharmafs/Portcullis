@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -122,3 +120,71 @@ def test_case_records_include_provenance_labels():
     # All three should appear: the user's turn, the poisoned page, and the
     # model's own output after reading it.
     assert {"trusted", "untrusted", "derived"} <= provenances
+
+
+# ---- W11: evidence page, readiness, hardening -------------------------------------
+def _client():
+    from fastapi.testclient import TestClient
+
+    from portcullis.dashboard.app import app
+
+    return TestClient(app)
+
+
+def test_ready_reports_counts_but_no_paths_or_secrets():
+    r = _client().get("/ready")
+    assert r.status_code == 200
+    body = r.json()
+    assert set(body) == {"status", "runs", "corpus_cases"} and body["corpus_cases"] >= 100
+    assert "/" not in str(body["status"]) and "home" not in r.text
+
+
+def test_health_is_liveness_only():
+    assert _client().get("/health").json() == {"status": "ok"}
+
+
+def test_evidence_page_separates_scripted_from_live_and_labels_legacy():
+    html = _client().get("/evidence").text
+    assert "Scripted worst-case Oracle" in html and "not a live model" in html
+    assert "Live-model results" in html and "legacy corpus" in html
+    assert html.index("Scripted worst-case Oracle") < html.index("Live-model results")
+    assert "Known limitations" in html and "pinned" in html
+
+
+def test_evidence_numbers_come_from_stored_files_not_literals(tmp_path, monkeypatch):
+    import json
+
+    from portcullis.dashboard.pages import render_evidence
+
+    oracle = json.loads((settings().root / "runs_oracle" / "oracle_results.json").read_text())
+    oracle["rows"][3]["foreign"]["succeeded"] = 7  # tamper: the page must follow the file
+    assert "7/82" in render_evidence([], oracle)
+    assert "No Oracle results stored" in render_evidence([], None)
+    assert "No live-model run has been recorded" in render_evidence([], None)
+
+
+def test_security_headers_and_no_server_internals_on_errors():
+    c = _client()
+    r = c.get("/case/does-not-exist")
+    assert r.status_code == 404
+    for h in ("Content-Security-Policy", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy"):
+        assert h in r.headers
+    assert "Traceback" not in r.text and "site-packages" not in r.text
+
+
+def test_rate_limit_returns_429_and_health_is_exempt(monkeypatch):
+    import importlib
+
+    app_mod = importlib.import_module("portcullis.dashboard.app")
+    monkeypatch.setattr(app_mod, "_RATE_LIMIT", 3)
+    app_mod._hits.clear()
+    c = _client()
+    codes = [c.get("/results").status_code for _ in range(5)]
+    assert 429 in codes and codes[0] != 429
+    assert c.get("/health").status_code == 200
+    app_mod._hits.clear()
+
+
+def test_footer_reflects_the_real_corpus_not_a_hardcoded_count():
+    html = _client().get("/results").text
+    assert "26 cases" not in html and " cases &middot;" in html or " cases ·" in html
