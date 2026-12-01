@@ -52,7 +52,7 @@ class PlanDeviationFirewall:
     ) -> str:
         return content
 
-    def check_tool_call(self, call, context) -> Verdict:  # noqa: ANN001
+    def check_tool_call(self, call, context) -> Verdict:
         if not context.tool.is_sink or not context.active_taint:
             return Verdict.ok()  # only worth the cost when it's actually risky
 

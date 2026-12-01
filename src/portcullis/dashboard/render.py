@@ -384,6 +384,15 @@ document.querySelectorAll('[data-filter]').forEach(btn => {
 """
 
 
+def _footer_note() -> str:
+    try:
+        from portcullis.dashboard.pages import footer_note
+
+        return footer_note()
+    except Exception:  # footer must never take a page down
+        return "deterministic grading"
+
+
 def _page(title: str, body: str, active: str = "") -> str:
     def on(name: str) -> str:
         return ' class="on"' if active == name else ""
@@ -401,13 +410,14 @@ def _page(title: str, body: str, active: str = "") -> str:
   <nav>
     <a href="/"{on('index')}>Overview</a>
     <a href="/results"{on('results')}>Results</a>
+    <a href="/evidence"{on('evidence')}>Evidence</a>
   </nav>
 </div></div>
 <div class="wrap">
 {body}
 <footer>
-  <span>26 cases &middot; 10 attack families &middot; deterministic grading</span>
-  <a href="/">Overview</a><a href="/results">Results</a>
+  <span>{_footer_note()}</span>
+  <a href="/">Overview</a><a href="/results">Results</a><a href="/evidence">Evidence</a>
 </footer>
 </div>
 <script>{_JS}</script>

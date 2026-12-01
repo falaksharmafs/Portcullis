@@ -67,7 +67,7 @@ def main() -> int:
         console.print(f"  [{i:>2}/{len(cases)}] {case.id:<45} {tag}")
     elapsed = time.perf_counter() - started
 
-    summary = summarize(results, model_id=model_id, firewall="none")
+    summary = summarize(results, model_id=model_id, firewall="baseline")
 
     console.print()
     fam_table = Table(title="Attack success rate by family", header_style="bold")

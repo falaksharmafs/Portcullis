@@ -1,0 +1,33 @@
+# docker compose up --build            -> dashboard on http://localhost:8000
+# docker compose run --rm oracle       -> scripted worst-case evaluation (offline)
+# docker compose run --rm tests        -> not provided: run tests on the host (see README)
+#
+# No secrets are baked in or required. To run live evaluations, put provider keys in
+# .env on the host and use scripts/run_matrix.py directly (see README) - the dashboard
+# container intentionally never receives them.
+services:
+  dashboard:
+    build: .
+    image: portcullis:local
+    ports:
+      - "127.0.0.1:8000:8000"   # loopback only by default; change deliberately to expose
+    environment:
+      PORT: "8000"
+      PORTCULLIS_LOG_LEVEL: "${PORTCULLIS_LOG_LEVEL:-INFO}"
+      PORTCULLIS_RATE_LIMIT_PER_MIN: "${PORTCULLIS_RATE_LIMIT_PER_MIN:-120}"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  oracle:
+    image: portcullis:local
+    profiles: ["tools"]
+    command: ["python", "scripts/run_oracle.py"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

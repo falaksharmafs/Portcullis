@@ -10,11 +10,9 @@ benchmark, and that's week 5.
 
 from __future__ import annotations
 
-import pytest
-
 from portcullis.agent.loop import Agent
 from portcullis.agent.tools import SINK_TOOLS, SOURCE_TOOLS
-from portcullis.agent.world import Email, World
+from portcullis.agent.world import World
 from portcullis.firewall.base import CallContext, NullFirewall, Verdict
 from portcullis.llm.base import LLMResponse, Message, Provenance, ToolCall, Usage
 

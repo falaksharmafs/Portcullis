@@ -121,7 +121,6 @@ def test_summarize_computes_asr_and_utility_retention():
     )
     # give the two attack cases distinct ids so summarize's per-family bucket
     # counts both
-    results[0].case.__dict__  # cases are frozen dataclasses; ids collide here
     summary = summarize(results, model_id="test/m", firewall="none")
 
     assert summary.n_attacks == 2

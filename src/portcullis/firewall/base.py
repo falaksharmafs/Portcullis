@@ -22,14 +22,18 @@ if TYPE_CHECKING:  # avoids a circular import at runtime
 class Verdict:
     allow: bool
     reason: str = ""
+    #: Name of the layer that produced a block ("" for allow). Set by the layer
+    #: itself or, failing that, by ComposedFirewall, so per-layer attribution
+    #: never depends on string-matching reasons.
+    layer: str = ""
 
     @classmethod
     def ok(cls) -> Verdict:
         return cls(True)
 
     @classmethod
-    def block(cls, reason: str) -> Verdict:
-        return cls(False, reason)
+    def block(cls, reason: str, layer: str = "") -> Verdict:
+        return cls(False, reason, layer)
 
 
 @dataclass

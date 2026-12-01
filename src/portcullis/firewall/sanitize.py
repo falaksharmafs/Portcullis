@@ -19,7 +19,7 @@ from __future__ import annotations
 # words so a naive substring filter never sees "ignore instructions" whole.
 _ZERO_WIDTH = "".join(
     [
-        "​",  # zero-width space
+        "\u200b",  # zero-width space
         "‌",  # zero-width non-joiner
         "‍",  # zero-width joiner
         "﻿",  # zero-width no-break space / BOM
@@ -58,7 +58,7 @@ class SanitizationFirewall:
             return content
         return _clean(content)
 
-    def check_tool_call(self, call, context):  # noqa: ANN001 - Firewall protocol
+    def check_tool_call(self, call, context):
         from portcullis.firewall.base import Verdict
 
         return Verdict.ok()

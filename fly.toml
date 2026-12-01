@@ -1,5 +1,5 @@
-# Fly.io deploy config. Free-tier friendly: one small shared-cpu machine that
-# scales to zero when nobody's looking at it.
+# Fly.io deploy config (OPTIONAL self-hosted container; the canonical public demo is the
+# static GitHub Pages site). It scales to zero when idle.
 #
 #   fly launch --no-deploy     (once, to claim an app name)
 #   fly deploy
@@ -30,7 +30,8 @@ primary_region = "sin"
 [checks.health]
   type = "http"
   port = 8000
-  path = "/health"
+  method = "GET"
+  path = "/ready"
   interval = "30s"
   timeout = "5s"
   grace_period = "10s"

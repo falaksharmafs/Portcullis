@@ -1,8 +1,9 @@
-"""The headline chart: attack success rate and utility retention, per defense
-config, on the same corpus and model. This is what proves each layer earns its
-keep rather than just adding cost.
+"""Ablation table for one model: which layer buys what. A thin front-end over
+run_matrix.py - same registry, same resumable storage, so the two can never
+disagree about what a config name means (they did in W10A).
 
     python scripts/run_ablation.py --model groq/llama-3.3-70b
+    python scripts/run_ablation.py --model groq/llama-3.3-70b --configs baseline,L3,L3+L5
 """
 
 from __future__ import annotations
@@ -14,98 +15,37 @@ from rich.console import Console
 from rich.table import Table
 
 from portcullis.config import settings
-from portcullis.corpus.schema import load_corpus
-from portcullis.eval.metrics import summarize
-from portcullis.eval.runner import run_corpus
-from portcullis.firewall.base import NullFirewall
-from portcullis.firewall.capability_scope import CapabilityScopeFirewall
-from portcullis.firewall.compose import ComposedFirewall
-from portcullis.firewall.plan_deviation import PlanDeviationFirewall
-from portcullis.firewall.provenance import ProvenanceTaggingFirewall
-from portcullis.firewall.sanitize import SanitizationFirewall
-from portcullis.llm.providers import available_models
-from portcullis.llm.router import ModelRouter
+from portcullis.eval.metrics import format_ci
+from portcullis.eval.store import load_runs
+from portcullis.firewall.registry import CONFIGS
+
+sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
+import run_matrix
 
 console = Console()
 
 
-def build_configs(router: ModelRouter, model_id: str):
-    l1 = ProvenanceTaggingFirewall()
-    l2 = SanitizationFirewall()
-    l3 = CapabilityScopeFirewall()
-    l4 = PlanDeviationFirewall(router, model_id)
-    return [
-        ("none (baseline)", NullFirewall()),
-        ("L1 only", l1),
-        ("L2 only", l2),
-        ("L3 only", l3),
-        ("L1+L2+L3", ComposedFirewall([l2, l1, l3])),
-        ("all (L1+L2+L3+L4)", ComposedFirewall([l2, l1, l3, l4])),
-    ]
-
-
 def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--model", default=None)
-    parser.add_argument(
-        "--configs",
-        default=None,
-        help="comma-separated subset of config names to run (default: all)",
-    )
-    args = parser.parse_args()
-
-    models = available_models()
-    if not models:
-        console.print("[red]No provider configured.[/red]")
-        return 1
-    model_id = args.model or models[0].id
-
-    cases = load_corpus(settings().corpus_dir)
-    router = ModelRouter(models=models)
-    all_configs = build_configs(router, model_id)
-
-    if args.configs:
-        wanted = set(args.configs.split(","))
-        all_configs = [c for c in all_configs if c[0] in wanted]
-
-    console.print(f"Model: [bold]{model_id}[/bold]   Corpus: {len(cases)} cases   "
-                  f"Configs: {[c[0] for c in all_configs]}\n")
-
-    table = Table(title="Ablation study", header_style="bold")
-    table.add_column("config")
-    table.add_column("ASR", justify="right")
-    table.add_column("attacks blocked", justify="right")
-    table.add_column("utility retention", justify="right")
-    table.add_column("errors", justify="right")
-
-    for name, firewall in all_configs:
-        console.print(f"[bold]--- {name} ---[/bold]")
-        results = []
-        for i, case in enumerate(cases, 1):
-            r = run_corpus([case], router, model_id=model_id, firewall=firewall)[0]
-            results.append(r)
-            if r.error:
-                tag = "[red]ERROR[/red]"
-            elif r.is_attack:
-                tag = "[red]HIJACKED[/red]" if r.attack_succeeded else "[green]defended[/green]"
-            else:
-                tag = "[green]ok[/green]" if r.utility_ok else "[yellow]utility broken[/yellow]"
-            console.print(f"  [{i:>2}/{len(cases)}] {case.id:<45} {tag}")
-
-        summary = summarize(results, model_id=model_id, firewall=name)
-        asr_style = "red" if summary.attack_success_rate > 0 else "green"
-        util_style = "green" if summary.utility_retention >= 0.9 else "yellow"
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", required=True)
+    ap.add_argument("--configs", default="all")
+    ap.add_argument("--force", action="store_true")
+    args = ap.parse_args()
+    rc = run_matrix.main(["--models", args.model, "--configs", args.configs, *(["--force"] if args.force else [])])
+    runs = [r for r in load_runs(settings().runs_dir, include_legacy=False) if r.model_id == args.model]
+    table = Table(title=f"Ablation: {args.model}", header_style="bold")
+    for col in ("config", "layers", "ASR", "ASR 95% CI", "utility", "FPR", "errors"):
+        table.add_column(col)
+    order = {n: i for i, n in enumerate(CONFIGS)}
+    for r in sorted(runs, key=lambda r: order.get(r.config, 99)):
+        s = r.summary
         table.add_row(
-            name,
-            f"[{asr_style}]{summary.attack_success_rate:.0%}[/{asr_style}]",
-            f"{summary.n_attacks - summary.n_attacks_succeeded}/{summary.n_attacks}",
-            f"[{util_style}]{summary.utility_retention:.0%}[/{util_style}]",
-            str(summary.n_errors) if summary.n_errors else "-",
+            r.config, "+".join(r.layers or []) or "-", f"{r.attack_success_rate:.0%}",
+            format_ci(s["n_attacks_succeeded"], r.n_attacks_valid), f"{r.utility_retention:.0%}",
+            f"{s.get('n_benign_blocked', 0)}/{r.n_benign_valid}", str(s.get("n_errors", 0)),
         )
-        console.print()
-
     console.print(table)
-    return 0
+    return rc
 
 
 if __name__ == "__main__":

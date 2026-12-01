@@ -1,0 +1,48 @@
+name: Deploy dashboard to GitHub Pages
+
+# One-time setup: repo Settings -> Pages -> Source: "GitHub Actions".
+# The dashboard is static and built from committed run records, so this needs no secrets.
+
+on:
+  push:
+    branches: [main]
+    paths: ["runs/**", "runs_oracle/**", "src/portcullis/dashboard/**", "scripts/export_static.py", "corpus/**", "docs/HOW-IT-WORKS.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt -c constraints.txt && pip install -e . --no-deps
+      - name: Rebuild static site from stored runs
+        run: python scripts/export_static.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify the deployed site
+        run: |
+          for p in "" results.html evidence.html; do
+            for i in 1 2 3 4 5; do curl -fsS "${{ steps.deployment.outputs.page_url }}$p" -o /dev/null && break || sleep 5; done
+            curl -fsS "${{ steps.deployment.outputs.page_url }}$p" -o /dev/null
+          done

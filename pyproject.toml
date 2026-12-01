@@ -8,6 +8,12 @@ version = "0.1.0"
 description = "A provenance-aware prompt-injection firewall and benchmark for tool-calling agents"
 requires-python = ">=3.10"
 readme = "README.md"
+license = { file = "LICENSE" }
+dynamic = ["dependencies", "optional-dependencies"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+optional-dependencies.dev = { file = ["requirements-dev.txt"] }
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -15,7 +21,14 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["ignore::DeprecationWarning:starlette"]
 
 [tool.ruff]
 line-length = 95
 target-version = "py310"
+
+[tool.ruff.lint]
+# Explicit so local runs and CI agree regardless of any user-level ruff config.
+select = ["E", "F", "I", "B"]
+ignore = ["E501"]  # long lines in prose strings / YAML-like data are fine

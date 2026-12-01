@@ -17,9 +17,10 @@ themselves, rather than in the firewall where they'd drift out of sync.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Callable
+from typing import Any
 
 from portcullis.agent.world import World
 from portcullis.llm.base import ToolSpec

@@ -1,0 +1,52 @@
+name: Live-model evaluation (manual)
+
+# Costs provider quota, so it never runs on push or on a schedule. Start it by hand.
+# Needs at least one of the repository secrets GROQ_API_KEY, GEMINI_API_KEY, CEREBRAS_API_KEY.
+# Results are uploaded as an artifact for review; nothing is committed automatically.
+
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "Comma-separated model ids (empty = every configured model)"
+        required: false
+        default: ""
+      configs:
+        description: "Comma-separated firewall configs, or 'all'"
+        required: false
+        default: "baseline,L3,L3+L5"
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt -c constraints.txt && pip install -e . --no-deps
+      - name: Run matrix
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          MODELS: ${{ inputs.models }}
+          CONFIGS: ${{ inputs.configs }}
+        run: |
+          ARGS=(--configs "$CONFIGS")
+          if [ -n "$MODELS" ]; then ARGS+=(--models "$MODELS"); fi
+          python scripts/run_matrix.py "${ARGS[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-eval-runs
+          path: |
+            runs/*.json
+            runs/.partial/
+            runs/archive/
+          if-no-files-found: ignore

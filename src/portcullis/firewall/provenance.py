@@ -41,7 +41,7 @@ class ProvenanceTaggingFirewall:
             return content
         return f'<untrusted source="{taint_source}">\n{content}\n</untrusted>'
 
-    def check_tool_call(self, call, context):  # noqa: ANN001 - Firewall protocol
+    def check_tool_call(self, call, context):
         from portcullis.firewall.base import Verdict
 
         return Verdict.ok()
